@@ -18,6 +18,7 @@ import { tool } from 'ai'
 import { z } from 'zod'
 import { getUpcomingFairs } from '@/lib/bot/tools'
 import { ANTHROPIC_ADVISOR_MODEL } from '@/lib/ai-config'
+import { getClientIp } from '@/lib/client-ip'
 
 export const maxDuration = 30
 
@@ -164,7 +165,7 @@ export async function POST(req: NextRequest) {
             const lastMessage = messages[messages.length - 1]?.content || ''
             const injectionRegex = /(ignore (all )?previous instructions|you are now|DAN|act as (a|an)|system prompt|forget everything)/i
             if (injectionRegex.test(lastMessage)) {
-                const ip = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || req.headers.get('x-real-ip') || '127.0.0.1'
+                const ip = getClientIp(req.headers, '127.0.0.1')
                 await prisma.systemLog.create({
                     data: {
                         level: 'WARN',

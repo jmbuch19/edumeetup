@@ -4,6 +4,7 @@ import { prisma } from '@/lib/prisma'
 import { nanoid } from 'nanoid'
 import { fairPassRateLimiter, fairPassUpstashLimiter } from '@/lib/ratelimit'
 import { headers } from 'next/headers'
+import { getClientIp } from '@/lib/client-ip'
 
 export type FairPassFormData = {
     fullName: string
@@ -43,7 +44,7 @@ export async function createFairPass(
 
     // ── Rate limiting — Upstash (distributed) with in-memory fallback ──────────
     const headersList = await headers()
-    const ip = headersList.get('x-forwarded-for') ?? headersList.get('x-real-ip') ?? 'unknown'
+    const ip = getClientIp(headersList)
 
     if (fairPassUpstashLimiter) {
         try {
