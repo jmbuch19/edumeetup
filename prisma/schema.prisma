@@ -1,5 +1,7 @@
 generator client {
-  provider = "prisma-client-js"
+  provider        = "prisma-client-js"
+  // omitApi: lets lib/prisma.ts hide User.password from every query by default.
+  previewFeatures = ["omitApi"]
 }
 
 datasource db {
