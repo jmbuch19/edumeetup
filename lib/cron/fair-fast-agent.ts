@@ -1,6 +1,6 @@
 // Scheduled job run by Vercel Cron through /api/cron/fair-fast-agent
 // (app/api/cron/fair-fast-agent/route.ts, which checks CRON_SECRET).
-// Schedule: */15 * * * * (UTC), set in vercel.json.
+// Schedule: 0 * * * * (UTC, hourly), set in vercel.json.
 
 import { prisma } from '@/lib/prisma'
 import {
@@ -9,7 +9,7 @@ import {
 } from '@/lib/fair/notifications'
 
 /**
- * fair-fast-agent — every 15 minutes: moves fairs to LIVE / COMPLETED and
+ * fair-fast-agent — every hour: moves fairs to LIVE / COMPLETED and
  * sends the go-live and ended notifications.
  */
 export async function runFairFastAgent(): Promise<Response> {

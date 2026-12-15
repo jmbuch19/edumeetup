@@ -9,7 +9,7 @@ import { sendEmail, generateEmailHtml, EmailTemplates } from '@/lib/email'
  *   - 24h reminder to both student & rep when meeting is 24h away
  *   - 1h reminder to both student & rep when meeting is 1h away
  *
- * Designed to be called by Vercel Cron (every 30 minutes is fine).
+ * Called hourly at :00 by Vercel Cron (vercel.json).
  * Secured with CRON_SECRET bearer token.
  */
 export async function GET(request: Request) {
@@ -30,9 +30,10 @@ export async function GET(request: Request) {
         const window24hStart = new Date(now.getTime() + 23 * 60 * 60 * 1000)
         const window24hEnd = new Date(now.getTime() + 25 * 60 * 60 * 1000)
 
-        // Window: 50m–70m away
-        const window1hStart = new Date(now.getTime() + 50 * 60 * 1000)
-        const window1hEnd = new Date(now.getTime() + 70 * 60 * 1000)
+        // Window: 45m–107m away. The job runs hourly, so the window is a little
+        // over 60 minutes wide; reminder1hSent stops a meeting being reminded twice.
+        const window1hStart = new Date(now.getTime() + 45 * 60 * 1000)
+        const window1hEnd = new Date(now.getTime() + 107 * 60 * 1000)
 
         let sent24h = 0
         let sent1h = 0
@@ -103,13 +104,13 @@ export async function GET(request: Request) {
                     const tz = p.participantType === 'STUDENT' ? (meeting.studentTimezone || 'UTC') : (meeting.repTimezone || 'UTC')
                     const pTimeStr = new Date(meeting.startTime).toLocaleString('en-US', { timeZone: tz }) + ' ' + tz
                     const emailBody = generateEmailHtml(
-                        'Starting in 1 Hour!',
+                        'Starting in About an Hour',
                         EmailTemplates.meetingReminder(title, pTimeStr, duration, meeting.joinUrl || undefined, meeting.meetingCode || undefined)
                     )
 
                     await sendEmail({
                         to: p.user.email,
-                        subject: `Starting soon: "${title}" in 1 hour`,
+                        subject: `Starting soon: "${title}" in about an hour`,
                         html: emailBody
                     })
                 }

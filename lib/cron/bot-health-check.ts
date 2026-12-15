@@ -1,6 +1,6 @@
 // Scheduled job run by Vercel Cron through /api/cron/bot-health-check
 // (app/api/cron/bot-health-check/route.ts, which checks CRON_SECRET).
-// Schedule: 15 * * * * (UTC), set in vercel.json.
+// Schedule: 0 * * * * (UTC), set in vercel.json.
 
 /**
  * bot-health-check
