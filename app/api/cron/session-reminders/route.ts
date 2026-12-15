@@ -7,9 +7,10 @@ import { sendEmail, generateEmailHtml } from '@/lib/email'
  *
  * Sends:
  *   - 24h reminder when session is ~24h away  (notifies confirmed + waitlisted)
- *   - 30m reminder when session is ~30m away  (notifies confirmed only, includes joinUrl if set)
+ *   - "starting soon" reminder when session is 30–92m away (notifies confirmed only, includes joinUrl if set)
  *
- * Call frequency: every 15 minutes via Netlify scheduled function.
+ * Call frequency: hourly at :00 via Vercel Cron (vercel.json). All frequent jobs run
+ * together once an hour so the Neon free-plan database can sleep between runs.
  * Secured with CRON_SECRET bearer token.
  * Idempotent: uses reminder24hSent + reminder30mSent flags on GroupSession.
  */
@@ -30,9 +31,11 @@ export async function GET(request: Request) {
         const w24Start = new Date(now.getTime() + 23 * 60 * 60 * 1000)
         const w24End   = new Date(now.getTime() + 25 * 60 * 60 * 1000)
 
-        // 30m reminder: fire when session is 20m–40m away
-        const w30Start = new Date(now.getTime() + 20 * 60 * 1000)
-        const w30End   = new Date(now.getTime() + 40 * 60 * 1000)
+        // "Starting soon" reminder: fire when session is 30m–92m away. The job runs
+        // hourly, so the window is a little over 60 minutes wide; the
+        // reminder30mSent flag stops a session being reminded twice.
+        const w30Start = new Date(now.getTime() + 30 * 60 * 1000)
+        const w30End   = new Date(now.getTime() + 92 * 60 * 1000)
 
         let sent24h = 0
         let sent30m = 0
@@ -155,9 +158,9 @@ export async function GET(request: Request) {
                 await prisma.studentNotification.create({
                     data: {
                         studentId: seat.studentId,
-                        title: `⏰ Starting in 30 min: ${session.title}`,
+                        title: `⏰ Starting soon: ${session.title}`,
                         message: session.joinUrl
-                            ? `Your session starts at ${seatTimeStr}. Click to join now.`
+                            ? `Your session starts at ${seatTimeStr}. Click to join.`
                             : `Your session starts at ${seatTimeStr}. Join link will appear in your dashboard when the host starts.`,
                         type: 'INFO',
                         actionUrl: session.joinUrl ?? '/student/dashboard',
@@ -166,11 +169,11 @@ export async function GET(request: Request) {
 
                 await sendEmail({
                     to: seat.student.user.email,
-                    subject: `⏰ Starting in 30 min — ${session.title}`,
-                    html: generateEmailHtml('Starting in 30 Minutes!', `
+                    subject: `⏰ Starting soon — ${session.title}`,
+                    html: generateEmailHtml('Starting Soon!', `
                         <p>Hi ${firstName},</p>
                         <p>Your group info session with <strong>${session.university.institutionName}</strong>
-                        starts in <strong>30 minutes</strong> at ${seatTimeStr}.</p>
+                        starts soon, at <strong>${seatTimeStr}</strong>.</p>
                         ${session.joinUrl
                             ? `<p style="text-align:center;margin-top:24px;">
                                 <a href="${session.joinUrl}" class="btn">Join the Session Now →</a>
