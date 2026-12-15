@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { Prisma } from '@prisma/client'
-import { prisma } from '@/lib/prisma'
+import { prisma, type PrismaTransactionClient } from '@/lib/prisma'
 import crypto from 'crypto'
 
 export async function POST(req: NextRequest) {
@@ -75,7 +75,7 @@ export async function POST(req: NextRequest) {
             return NextResponse.json({ error: 'Payment record incomplete' }, { status: 409 })
         }
 
-        const processed = await prisma.$transaction(async (tx: Prisma.TransactionClient) => {
+        const processed = await prisma.$transaction(async (tx: PrismaTransactionClient) => {
             // Atomic status transition prevents concurrent duplicate webhooks from both winning.
             const locked = await tx.payment.updateMany({
                 where: { id: payment.id, status: { not: 'PAID' } },

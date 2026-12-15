@@ -1,7 +1,6 @@
 'use server'
 
-import { prisma } from '@/lib/prisma'
-import type { Prisma } from '@prisma/client'
+import { prisma, type PrismaTransactionClient } from '@/lib/prisma'
 import { auth } from '@/lib/auth'
 import { createNotification } from '@/lib/notifications'
 import { sendEmail, generateEmailHtml } from '@/lib/email'
@@ -94,7 +93,7 @@ export async function cancelUniversityMeeting(meetingId: string, reason = 'Cance
     const safeReason = reason.trim().slice(0, 500) || 'Cancelled by university'
 
     try {
-        await prisma.$transaction(async (tx: Prisma.TransactionClient) => {
+        await prisma.$transaction(async (tx: PrismaTransactionClient) => {
             const current = await tx.meeting.findUnique({
                 where: { id: meetingId },
                 select: { id: true, universityId: true, repId: true, status: true },

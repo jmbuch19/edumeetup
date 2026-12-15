@@ -13,7 +13,7 @@ type StudentMeetingRow = Prisma.MeetingGetPayload<{
 
 type UniversityMeetingRow = Prisma.MeetingGetPayload<{
     include: {
-        student: { include: { user: true } }
+        student: { include: { user: { select: { name: true; email: true } } } }
         university: true
     }
 }>
@@ -113,7 +113,7 @@ export async function getUniversityMeetingsSafe(): Promise<UniversityMeetingView
     const meetings = await prisma.meeting.findMany({
         where: ownershipWhere,
         include: {
-            student: { include: { user: true } },
+            student: { include: { user: { select: { name: true, email: true } } } },
             university: true,
         },
         orderBy: { startTime: 'asc' },

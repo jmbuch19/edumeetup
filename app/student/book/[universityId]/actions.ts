@@ -1,7 +1,7 @@
 'use server'
 
 import { requireStudentUser } from "@/lib/auth/requireAuth"
-import { prisma } from "@/lib/prisma"
+import { prisma, type PrismaTransactionClient } from "@/lib/prisma"
 import { MeetingPurpose, Prisma, VideoProvider } from "@prisma/client"
 import { revalidatePath } from "next/cache"
 import { z } from "zod"
@@ -206,7 +206,7 @@ export async function createMeetingRequest(data: BookingData) {
     })
 
     try {
-        const meeting = await prisma.$transaction(async (tx: Prisma.TransactionClient) => {
+        const meeting = await prisma.$transaction(async (tx: PrismaTransactionClient) => {
             const slot = await tx.availabilitySlot.findUnique({ where: { id: slotId } })
             if (!slot) throw new Error('NO_SLOT')
             if (slot.repId !== repId || slot.universityId !== universityId) throw new Error('SLOT_MISMATCH')

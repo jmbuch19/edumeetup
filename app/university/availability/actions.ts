@@ -1,9 +1,9 @@
 'use server'
 
 import { requireUniversityUser } from "@/lib/auth/requireAuth"
-import { prisma } from "@/lib/prisma"
+import { prisma, type PrismaTransactionClient } from "@/lib/prisma"
 import { revalidatePath } from "next/cache"
-import { DayOfWeek, Prisma, VideoProvider } from "@prisma/client"
+import { DayOfWeek, VideoProvider } from "@prisma/client"
 import { z } from "zod"
 
 function normalizeHHMM(raw: string): string {
@@ -61,7 +61,7 @@ async function getUniversityForSession(userId: string, role: string) {
     return null
 }
 
-async function invalidateFutureUnbookedSlots(tx: Prisma.TransactionClient, repId: string) {
+async function invalidateFutureUnbookedSlots(tx: PrismaTransactionClient, repId: string) {
     await tx.availabilitySlot.deleteMany({
         where: {
             repId,
@@ -90,7 +90,7 @@ export async function saveAvailabilityProfile(rawData: AvailabilityProfileData) 
     if (!university) return { error: "University profile not found" }
 
     try {
-        await prisma.$transaction(async (tx: Prisma.TransactionClient) => {
+        await prisma.$transaction(async (tx: PrismaTransactionClient) => {
             const existing = await tx.availabilityProfile.findFirst({
                 where: { repId: session.user.id, dayOfWeek: data.dayOfWeek },
             })
@@ -167,7 +167,7 @@ export async function saveAllAvailabilityProfiles(rawProfiles: AvailabilityProfi
     if (!university) return { error: "University profile not found" }
 
     try {
-        await prisma.$transaction(async (tx: Prisma.TransactionClient) => {
+        await prisma.$transaction(async (tx: PrismaTransactionClient) => {
             await tx.availabilityProfile.deleteMany({
                 where: { repId: session.user.id },
             })

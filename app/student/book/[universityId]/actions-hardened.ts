@@ -5,7 +5,7 @@ import { revalidatePath } from 'next/cache'
 import { MeetingPurpose, Prisma, VideoProvider } from '@prisma/client'
 import { z } from 'zod'
 import { requireStudentUser } from '@/lib/auth/requireAuth'
-import { prisma } from '@/lib/prisma'
+import { prisma, type PrismaTransactionClient } from '@/lib/prisma'
 import { createNotification, sendMeetingRequestEmail } from '@/lib/notifications'
 import { notifyStudent, notifyUniversity } from '@/lib/notify'
 import { ensureBookingSlots } from '@/lib/booking-slot-materializer'
@@ -224,7 +224,7 @@ export async function createMeetingRequestHardened(input: HardenedBookingData) {
   const dayRange = getZonedDayRangeUtc(selectedSlot.startTime, schedTZ)
 
   try {
-    const meeting = await prisma.$transaction(async (tx: Prisma.TransactionClient) => {
+    const meeting = await prisma.$transaction(async (tx: PrismaTransactionClient) => {
       const slot = await tx.availabilitySlot.findUnique({ where: { id: slotId } })
       if (!slot) throw new Error('NO_SLOT')
       if (slot.repId !== repId || slot.universityId !== universityId) throw new Error('SLOT_MISMATCH')

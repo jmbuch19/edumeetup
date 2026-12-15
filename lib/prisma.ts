@@ -1,7 +1,9 @@
 import { PrismaClient } from '@prisma/client'
 
+type ExtendedPrismaClient = ReturnType<typeof prismaClientSingleton>
+
 const globalForPrisma = globalThis as unknown as {
-    prisma: any
+    prisma: ExtendedPrismaClient | undefined
 }
 
 /**
@@ -72,6 +74,16 @@ const prismaClientSingleton = () => {
 }
 
 export const prisma = globalForPrisma.prisma ?? prismaClientSingleton()
+
+/**
+ * The `tx` client inside `prisma.$transaction(async (tx) => ...)`. Use this
+ * instead of `Prisma.TransactionClient`, which describes the unextended client
+ * and is not assignable from this one (the findMany cap and password omit).
+ */
+export type PrismaTransactionClient = Omit<
+    ExtendedPrismaClient,
+    '$connect' | '$disconnect' | '$on' | '$transaction' | '$use' | '$extends'
+>
 
 if (process.env.NODE_ENV !== 'production') globalForPrisma.prisma = prisma
 
