@@ -21,7 +21,9 @@ export default async function StudentDashboard() {
     try {
         student = await prisma.student.findFirst({
             where: { user: { email } },
-            include: { user: true }
+            // Only the email is rendered. `student` is passed to a client component,
+            // so a full User row would ship the password hash to the browser.
+            include: { user: { select: { email: true } } }
         })
     } catch {
         // DB unreachable — show a friendly error rather than crash
