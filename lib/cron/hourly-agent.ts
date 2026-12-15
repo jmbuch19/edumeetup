@@ -1,7 +1,6 @@
-// Scheduled job, shared by the Netlify Scheduled Function
-// (netlify/functions/agent.mts) and the Vercel Cron route
-// (app/api/cron/agent/route.ts). Schedule: 0 * * * * (UTC).
-// Moved verbatim from the Netlify function, which is what production runs.
+// Scheduled job run by Vercel Cron through /api/cron/agent
+// (app/api/cron/agent/route.ts, which checks CRON_SECRET).
+// Schedule: 0 * * * * (UTC), set in vercel.json.
 
 import {
   triggerProfileCompletion,

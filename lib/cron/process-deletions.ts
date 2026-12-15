@@ -1,15 +1,12 @@
-// Scheduled job, shared by the Netlify Scheduled Function
-// (netlify/functions/process-deletions.mts) and the Vercel Cron route
-// (app/api/cron/process-deletions/route.ts). Schedule: 0 2 * * * (UTC).
-// Moved verbatim from the Netlify function, which is what production runs.
+// Scheduled job run by Vercel Cron through /api/cron/process-deletions
+// (app/api/cron/process-deletions/route.ts, which checks CRON_SECRET).
+// Schedule: 0 2 * * * (UTC), set in vercel.json.
 
 import { prisma } from '@/lib/prisma'
 
 /**
- * Netlify Scheduled Function — runs daily at 2:00 AM UTC.
- * Native Scheduled Functions are invoked by Netlify's scheduler and do not
- * receive arbitrary custom authentication headers. HTTP cron routes use
- * CRON_SECRET separately.
+ * Daily at 2:00 AM UTC: hard-deletes accounts whose deletion grace period has
+ * ended (R2 files first), and purges walk-in fair passes older than 90 days.
  */
 export async function runProcessDeletions(): Promise<Response> {
     const now = new Date()

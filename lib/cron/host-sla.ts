@@ -1,14 +1,11 @@
-// Scheduled job, shared by the Netlify Scheduled Function
-// (netlify/functions/host-sla-cron.mts) and the Vercel Cron route
-// (app/api/cron/host-sla/route.ts). Schedule: 0 9 * * * (UTC).
-// Moved verbatim from the Netlify function, which is what production runs.
+// Scheduled job run by Vercel Cron through /api/cron/host-sla
+// (app/api/cron/host-sla/route.ts, which checks CRON_SECRET).
+// Schedule: 0 9 * * * (UTC), set in vercel.json.
 
 import { prisma } from '@/lib/prisma'
 import { sendEmail, generateEmailHtml } from '@/lib/email'
 
 
-// Native Netlify Scheduled Function. Netlify owns the production invocation;
-// a custom x-cron-secret header is not part of Scheduled Function delivery.
 export async function runHostSla(): Promise<Response> {
   const twoHoursAgo = new Date(Date.now() - 2 * 60 * 60 * 1000)
   const recentRun = await prisma.systemLog.findFirst({

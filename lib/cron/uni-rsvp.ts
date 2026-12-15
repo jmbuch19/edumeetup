@@ -1,16 +1,12 @@
-// Scheduled job, shared by the Netlify Scheduled Function
-// (netlify/functions/uni-rsvp-cron.mts) and the Vercel Cron route
-// (app/api/cron/uni-rsvp/route.ts). Schedule: 0 9 * * 1 (UTC).
-// Moved verbatim from the Netlify function, which is what production runs.
+// Scheduled job run by Vercel Cron through /api/cron/uni-rsvp
+// (app/api/cron/uni-rsvp/route.ts, which checks CRON_SECRET).
+// Schedule: 0 9 * * 1 (UTC), set in vercel.json.
 
 import { UserRole } from '@prisma/client'
 import { prisma } from '@/lib/prisma'
 import { sendEmail, generateEmailHtml } from '@/lib/email'
 
 
-// Native Netlify Scheduled Function. Published scheduled functions are invoked by
-// Netlify's scheduler and are not directly URL-invokable in production, so do not
-// require an x-cron-secret header that the scheduler does not provide.
 export async function runUniRsvp(): Promise<Response> {
   const twoHoursAgo = new Date(Date.now() - 2 * 60 * 60 * 1000)
   const recentRun = await prisma.systemLog.findFirst({
