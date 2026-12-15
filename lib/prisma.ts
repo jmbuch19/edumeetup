@@ -46,6 +46,13 @@ const prismaClientSingleton = () => {
     const client = new PrismaClient({
         log: process.env.NODE_ENV === 'development' ? ['query', 'error', 'warn'] : ['error'],
         datasourceUrl: buildDatasourceUrl(),
+        // Never return the password hash unless a query explicitly asks for it
+        // (`select: { password: true }` or `omit: { password: false }`). Rows
+        // passed to client components or returned from server actions are sent
+        // to the browser, and `include: { user: true }` is easy to write.
+        omit: {
+            user: { password: true },
+        },
     })
     
     return client.$extends({
