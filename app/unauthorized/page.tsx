@@ -1,3 +1,5 @@
+import Link from "next/link"
+
 export default function UnauthorizedPage() {
     return (
         <main className="min-h-screen flex items-center justify-center bg-gray-950 px-6">
@@ -7,12 +9,12 @@ export default function UnauthorizedPage() {
                 <p className="text-gray-400 text-sm mb-6">
                     You don&apos;t have permission to view this page.
                 </p>
-                <a
+                <Link
                     href="/"
                     className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold px-4 py-2 transition-colors"
                 >
                     ← Go Home
-                </a>
+                </Link>
             </div>
         </main>
     )
