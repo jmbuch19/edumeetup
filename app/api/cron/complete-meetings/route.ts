@@ -1,5 +1,4 @@
-import { prisma } from '@/lib/prisma'
-import { Prisma } from '@prisma/client'
+import { prisma, type PrismaTransactionClient } from '@/lib/prisma'
 import { NextResponse } from 'next/server'
 
 export async function GET(request: Request) {
@@ -41,7 +40,7 @@ export async function GET(request: Request) {
                 // Determine who is the "system" user? Or just leave byUserId null?
                 // Schema allows byUserId in AuditLog? Let's check.
 
-                await prisma.$transaction(async (tx: Prisma.TransactionClient) => {
+                await prisma.$transaction(async (tx: PrismaTransactionClient) => {
                     await tx.meeting.update({
                         where: { id: mtg.id },
                         data: { status: 'COMPLETED' }

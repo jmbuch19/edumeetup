@@ -1,7 +1,7 @@
 'use server'
 
 import { auth } from '@/lib/auth'
-import { prisma } from '@/lib/prisma'
+import { prisma, type PrismaTransactionClient } from '@/lib/prisma'
 import { Prisma } from '@prisma/client'
 import { notifyStudent, notifyUniversity } from '@/lib/notify'
 import { revalidatePath } from 'next/cache'
@@ -209,7 +209,7 @@ export async function acceptMeetingReschedule(meetingId: string) {
     const newEnd = new Date(newStart.getTime() + durationMs)
 
     try {
-        await prisma.$transaction(async (tx: Prisma.TransactionClient) => {
+        await prisma.$transaction(async (tx: PrismaTransactionClient) => {
             const current = await tx.meeting.findUnique({
                 where: { id: meetingId },
                 select: { status: true, rescheduleProposedTime: true, repId: true, universityId: true, joinUrl: true, hostRoomUrl: true },

@@ -1,7 +1,6 @@
 'use server'
 
-import { prisma } from '@/lib/prisma'
-import { Prisma } from '@prisma/client'
+import { prisma, type PrismaTransactionClient } from '@/lib/prisma'
 import type { User } from '@prisma/client'
 import { auth } from '@/lib/auth'
 import { revalidatePath } from 'next/cache'
@@ -56,7 +55,7 @@ export async function registerForEvent(eventId: string) {
     if (!student) return { error: 'Student profile not found.' }
 
     try {
-        await prisma.$transaction(async (tx: Prisma.TransactionClient) => {
+        await prisma.$transaction(async (tx: PrismaTransactionClient) => {
             const event = await tx.event.findUnique({
                 where: { id: eventId },
                 include: { _count: { select: { registrations: true } } }
