@@ -1,15 +1,11 @@
-// Scheduled job, shared by the Netlify Scheduled Function
-// (netlify/functions/alumni-nudge-cron.mts) and the Vercel Cron route
-// (app/api/cron/alumni-nudge/route.ts). Schedule: 0 9 1 */2 * (UTC).
-// Moved verbatim from the Netlify function, which is what production runs.
+// Scheduled job run by Vercel Cron through /api/cron/alumni-nudge
+// (app/api/cron/alumni-nudge/route.ts, which checks CRON_SECRET).
+// Schedule: 0 9 1 */2 * (UTC), set in vercel.json.
 
 import { prisma } from '@/lib/prisma'
 import { sendEmail, generateEmailHtml } from '@/lib/email'
 
 
-// Native Netlify Scheduled Function. Netlify's scheduler does not provide an
-// arbitrary x-cron-secret header, and scheduled functions are not directly
-// URL-invokable on published deploys.
 export async function runAlumniNudge(): Promise<Response> {
   const twoHoursAgo = new Date(Date.now() - 2 * 60 * 60 * 1000)
   const recentRun = await prisma.systemLog.findFirst({

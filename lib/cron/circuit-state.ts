@@ -1,14 +1,11 @@
-// Scheduled job, shared by the Netlify Scheduled Function
-// (netlify/functions/circuit-state-cron.mts) and the Vercel Cron route
-// (app/api/cron/circuit-state/route.ts). Schedule: 0 0 * * * (UTC).
-// Moved verbatim from the Netlify function, which is what production runs.
+// Scheduled job run by Vercel Cron through /api/cron/circuit-state
+// (app/api/cron/circuit-state/route.ts, which checks CRON_SECRET).
+// Schedule: 0 0 * * * (UTC), set in vercel.json.
 
 import { prisma } from '@/lib/prisma'
 import { sendEmail, generateEmailHtml } from '@/lib/email'
 
 
-// Native Netlify Scheduled Function. Published scheduled functions are protected
-// by Netlify's scheduler semantics rather than an application-supplied header.
 export async function runCircuitState(): Promise<Response> {
   const twoHoursAgo = new Date(Date.now() - 2 * 60 * 60 * 1000)
   const recentRun = await prisma.systemLog.findFirst({

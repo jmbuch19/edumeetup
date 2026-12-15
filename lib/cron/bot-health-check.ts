@@ -1,10 +1,9 @@
-// Scheduled job, shared by the Netlify Scheduled Function
-// (netlify/functions/bot-health-check.mts) and the Vercel Cron route
-// (app/api/cron/bot-health-check/route.ts). Schedule: 15 * * * * (UTC).
-// Moved verbatim from the Netlify function, which is what production runs.
+// Scheduled job run by Vercel Cron through /api/cron/bot-health-check
+// (app/api/cron/bot-health-check/route.ts, which checks CRON_SECRET).
+// Schedule: 15 * * * * (UTC), set in vercel.json.
 
 /**
- * bot-health-check.mts
+ * bot-health-check
  * Runs every hour — checks for bot silent failures and alerts admin via email.
  *
  * Silent failure taxonomy:
@@ -144,7 +143,7 @@ export async function runBotHealthCheck(): Promise<Response> {
             await sendAlert(
                 `🔴 Bot Redis failures: ${redisCount} in last hour`,
                 `<strong>${redisCount}</strong> bot requests encountered a Redis failure (rate-limiting and quota enforcement degraded).<br/><br/>
-         Check: <code>UPSTASH_REDIS_REST_TOKEN</code> and <code>UPSTASH_REDIS_REST_URL</code> in Netlify environment variables.`
+         Check: <code>UPSTASH_REDIS_REST_TOKEN</code> and <code>UPSTASH_REDIS_REST_URL</code> in the Vercel project's environment variables.`
             )
         }
 

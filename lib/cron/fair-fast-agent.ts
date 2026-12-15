@@ -1,7 +1,6 @@
-// Scheduled job, shared by the Netlify Scheduled Function
-// (netlify/functions/fair-fast-agent.mts) and the Vercel Cron route
-// (app/api/cron/fair-fast-agent/route.ts). Schedule: */15 * * * * (UTC).
-// Moved verbatim from the Netlify function, which is what production runs.
+// Scheduled job run by Vercel Cron through /api/cron/fair-fast-agent
+// (app/api/cron/fair-fast-agent/route.ts, which checks CRON_SECRET).
+// Schedule: */15 * * * * (UTC), set in vercel.json.
 
 import { prisma } from '@/lib/prisma'
 import {
@@ -10,8 +9,8 @@ import {
 } from '@/lib/fair/notifications'
 
 /**
- * fair-fast-agent — native Netlify Scheduled Function, every 15 minutes.
- * Netlify invokes this directly; do not require custom incoming cron headers.
+ * fair-fast-agent — every 15 minutes: moves fairs to LIVE / COMPLETED and
+ * sends the go-live and ended notifications.
  */
 export async function runFairFastAgent(): Promise<Response> {
     const startTime = Date.now()

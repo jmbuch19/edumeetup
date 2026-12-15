@@ -5,7 +5,7 @@
  *
  * 1. PUBLIC endpoints (fair registration, login, etc.)
  *    → Upstash Redis distributed sliding window — survives cold starts,
- *      works across all Netlify function instances.
+ *      works across all serverless function instances.
  *    ⚠️ Requires env vars: UPSTASH_REDIS_REST_URL + UPSTASH_REDIS_REST_TOKEN
  *       Set both in Netlify → Site Settings → Environment Variables.
  *       Get values from https://console.upstash.com (free tier)

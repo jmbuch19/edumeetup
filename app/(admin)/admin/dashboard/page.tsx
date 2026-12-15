@@ -111,7 +111,7 @@ export default async function AdminDashboard() {
                         </div>
                         {isBotStale && (
                             <p className="text-xs text-amber-600 font-medium mt-2">
-                                ⚠️ Health data is over 90 min old — cron may have failed. Check Netlify function logs.
+                                ⚠️ Health data is over 90 min old — cron may have failed. Check the Vercel logs for /api/cron/bot-health-check.
                             </p>
                         )}
                         <Link
