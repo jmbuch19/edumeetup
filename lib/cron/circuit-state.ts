@@ -1,12 +1,12 @@
-import type { Config } from '@netlify/functions'
-import { PrismaClient } from '@prisma/client'
-import { sendEmail, generateEmailHtml } from '../../lib/email'
+// Scheduled job run by Vercel Cron through /api/cron/circuit-state
+// (app/api/cron/circuit-state/route.ts, which checks CRON_SECRET).
+// Schedule: 0 0 * * * (UTC), set in vercel.json.
 
-const prisma = new PrismaClient()
+import { prisma } from '@/lib/prisma'
+import { sendEmail, generateEmailHtml } from '@/lib/email'
 
-// Native Netlify Scheduled Function. Published scheduled functions are protected
-// by Netlify's scheduler semantics rather than an application-supplied header.
-export default async function handler() {
+
+export async function runCircuitState(): Promise<Response> {
   const twoHoursAgo = new Date(Date.now() - 2 * 60 * 60 * 1000)
   const recentRun = await prisma.systemLog.findFirst({
     where: { type: 'CIRCUIT_STATE_MACHINE', createdAt: { gte: twoHoursAgo }, message: 'State machine run complete' }
@@ -109,5 +109,3 @@ export default async function handler() {
 
   return new Response('OK', { status: 200 })
 }
-
-export const config: Config = { schedule: '0 0 * * *' }

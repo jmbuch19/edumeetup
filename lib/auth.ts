@@ -9,6 +9,7 @@ import { Resend } from "resend"
 import { redirect } from "next/navigation"
 import { authConfig } from "./auth.config"
 import { isUniversityIntent, universityLoginBlock } from "./university-login"
+import { getClientIp } from '@/lib/client-ip'
 
 // ==============================================================================
 // 1. RATE LIMITER
@@ -443,7 +444,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
                 try {
                     const { headers } = await import('next/headers');
                     const headersList = await headers();
-                    const ip = (headersList as any).get('x-forwarded-for') || (headersList as any).get('x-real-ip') || 'unknown';
+                    const ip = getClientIp(headersList as Pick<Headers, 'get'>);
                     
                     await prisma.systemLog.create({
                         data: {

@@ -1,26 +1,29 @@
-import type { Config } from '@netlify/functions'
+// Scheduled job run by Vercel Cron through /api/cron/agent
+// (app/api/cron/agent/route.ts, which checks CRON_SECRET).
+// Schedule: 0 * * * * (UTC), set in vercel.json.
+
 import {
   triggerProfileCompletion,
   triggerInactiveNudge,
   triggerUniversityResponseDelay,
   triggerMeetingReminders,
-} from '../../lib/agent/triggers'
-import { executeAction } from '../../lib/agent/executor'
+} from '@/lib/agent/triggers'
+import { executeAction } from '@/lib/agent/executor'
 import {
   triggerNewInterestAlerts,
   triggerMeetingBookedAlerts,
   triggerMeetingCancelledAlerts,
   triggerDailyBriefs,
   triggerProctorEscalations,
-} from '../../lib/agent/university-triggers'
-import { executeUniversityAction } from '../../lib/agent/university-executor'
-import { prisma } from '../../lib/prisma'
+} from '@/lib/agent/university-triggers'
+import { executeUniversityAction } from '@/lib/agent/university-executor'
+import { prisma } from '@/lib/prisma'
 import {
   sendFairEndReportToUniversity,
   sendPartialProfileNudge,
-} from '../../lib/email/fair-notifications'
+} from '@/lib/email/fair-notifications'
 
-export default async function handler() {
+export async function runHourlyAgent(): Promise<Response> {
   const startTime = Date.now()
   console.log(`[AGENT] Run started at ${new Date().toISOString()}`)
 
@@ -349,6 +352,3 @@ export default async function handler() {
 }
 
 // Runs every hour at :00
-export const config: Config = {
-  schedule: '0 * * * *',
-}

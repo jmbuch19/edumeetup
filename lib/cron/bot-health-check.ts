@@ -1,5 +1,9 @@
+// Scheduled job run by Vercel Cron through /api/cron/bot-health-check
+// (app/api/cron/bot-health-check/route.ts, which checks CRON_SECRET).
+// Schedule: 15 * * * * (UTC), set in vercel.json.
+
 /**
- * bot-health-check.mts
+ * bot-health-check
  * Runs every hour — checks for bot silent failures and alerts admin via email.
  *
  * Silent failure taxonomy:
@@ -9,9 +13,8 @@
  *   SF-6 likelyTruncated — reply < 10 output tokens
  */
 
-import type { Config } from '@netlify/functions'
-import { prisma } from '../../lib/prisma'
-import { sendEmail, generateEmailHtml } from '../../lib/email'
+import { prisma } from '@/lib/prisma'
+import { sendEmail, generateEmailHtml } from '@/lib/email'
 
 const ADMIN_EMAIL = process.env.ADMIN_ALERT_EMAIL || process.env.EMAIL_FROM || 'admin@edumeetup.com'
 const APP_URL = process.env.NEXT_PUBLIC_BASE_URL || 'https://edumeetup.com'
@@ -38,7 +41,7 @@ async function sendAlert(subject: string, body: string) {
     }).catch(e => console.error('[bot-health] Failed to send alert email:', e))
 }
 
-export default async function handler() {
+export async function runBotHealthCheck(): Promise<Response> {
     const runStart = Date.now()
     console.log(`[BOT HEALTH] Check started at ${new Date().toISOString()}`)
 
@@ -140,7 +143,7 @@ export default async function handler() {
             await sendAlert(
                 `🔴 Bot Redis failures: ${redisCount} in last hour`,
                 `<strong>${redisCount}</strong> bot requests encountered a Redis failure (rate-limiting and quota enforcement degraded).<br/><br/>
-         Check: <code>UPSTASH_REDIS_REST_TOKEN</code> and <code>UPSTASH_REDIS_REST_URL</code> in Netlify environment variables.`
+         Check: <code>UPSTASH_REDIS_REST_TOKEN</code> and <code>UPSTASH_REDIS_REST_URL</code> in the Vercel project's environment variables.`
             )
         }
 
@@ -179,6 +182,3 @@ export default async function handler() {
 }
 
 // Runs every hour at :15 (staggered from agent.mts which runs at :00)
-export const config: Config = {
-    schedule: '15 * * * *',
-}

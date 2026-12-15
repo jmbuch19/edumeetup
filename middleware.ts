@@ -3,6 +3,7 @@ import { homePathForRole } from "@/lib/role-home"
 import { NextResponse, type NextRequest } from "next/server"
 import { Ratelimit } from '@upstash/ratelimit'
 import { Redis } from '@upstash/redis'
+import { getClientIp } from '@/lib/client-ip'
 
 // Initialize Edge-compatible un-cached Redis Limiter
 const edgeChatLimiter = new Ratelimit({
@@ -55,7 +56,7 @@ export default async function middleware(req: NextRequest) {
 
         if (isProtectedApi) {
             try {
-                const ip = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || '127.0.0.1'
+                const ip = getClientIp(req.headers, '127.0.0.1')
                 const { success } = await edgeChatLimiter.limit(`mw_chat_${ip}`)
                 if (!success) {
                     console.log(`[middleware] Edge ratelimit blocked IP: ${ip}`)

@@ -1,28 +1,15 @@
 {
+  "$schema": "https://openapi.vercel.sh/vercel.json",
   "crons": [
-    {
-      "path": "/api/cron/vercel-master",
-      "schedule": "*/15 * * * *"
-    },
-    {
-      "path": "/api/cron/alumni-nudge",
-      "schedule": "0 9 1 */2 *"
-    },
-    {
-      "path": "/api/cron/circuit-state",
-      "schedule": "0 0 * * *"
-    },
-    {
-      "path": "/api/cron/host-sla",
-      "schedule": "0 9 * * *"
-    },
-    {
-      "path": "/api/cron/bot-health-check",
-      "schedule": "15 * * * *"
-    },
-    {
-      "path": "/api/cron/uni-rsvp",
-      "schedule": "0 9 * * 1"
-    }
+    { "path": "/api/cron/agent", "schedule": "0 * * * *" },
+    { "path": "/api/cron/fair-fast-agent", "schedule": "*/15 * * * *" },
+    { "path": "/api/cron/reminders", "schedule": "*/15 * * * *" },
+    { "path": "/api/cron/session-reminders", "schedule": "*/15 * * * *" },
+    { "path": "/api/cron/bot-health-check", "schedule": "15 * * * *" },
+    { "path": "/api/cron/circuit-state", "schedule": "0 0 * * *" },
+    { "path": "/api/cron/process-deletions", "schedule": "0 2 * * *" },
+    { "path": "/api/cron/host-sla", "schedule": "0 9 * * *" },
+    { "path": "/api/cron/uni-rsvp", "schedule": "0 9 * * 1" },
+    { "path": "/api/cron/alumni-nudge", "schedule": "0 9 1 */2 *" }
   ]
 }

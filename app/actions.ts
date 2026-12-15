@@ -307,7 +307,7 @@ export async function registerUniversity(formData: FormData) {
 
     if (validation.data.website_url) return { error: 'Spam detected' }
 
-    const ip = (await headers()).get('x-forwarded-for') || 'unknown'
+    const ip = getClientIp(await headers())
     if (!registerRateLimiter.check(ip)) {
         return { error: 'Too many attempts. Please wait.' }
     }
@@ -876,7 +876,7 @@ export async function login(formData: FormData) {
     // Schema already lowercases. Belt+suspenders: normalize again.
     const email = validation.data.email.trim().toLowerCase()
 
-    const ip = (await headers()).get('x-forwarded-for') || 'unknown'
+    const ip = getClientIp(await headers())
     const limitKey = `${ip}:${email}`
     if (!loginRateLimiter.check(limitKey)) {
         return { error: 'Too many login attempts. Please try again in a minute.' }
@@ -958,7 +958,7 @@ export async function registerUniversityWithPrograms(data: UniversityRegistratio
     }
 
     // RATE LIMIT
-    const ip = (await headers()).get('x-forwarded-for') || 'unknown'
+    const ip = getClientIp(await headers())
     if (!registerRateLimiter.check(ip)) {
         return { error: M.rateLimited }
     }
@@ -1198,7 +1198,7 @@ export async function submitPublicInquiry(prevState: any, formData: FormData) {
     const rawData = Object.fromEntries(formData.entries())
 
     // RATE LIMIT (IP Based)
-    const ip = (await headers()).get('x-forwarded-for') || 'unknown'
+    const ip = getClientIp(await headers())
     if (!contactRateLimiter.check(ip)) {
         return { error: "Too many inquiries. Please try again later." }
     }
@@ -1277,7 +1277,7 @@ export async function submitPdoRegistration(prevState: any, formData: FormData) 
     const rawData = Object.fromEntries(formData.entries())
 
     // RATE LIMIT (IP Based)
-    const ip = (await headers()).get('x-forwarded-for') || 'unknown'
+    const ip = getClientIp(await headers())
     if (!contactRateLimiter.check(ip)) {
         return { error: "Too many submissions. Please try again later." }
     }
@@ -1855,6 +1855,7 @@ export async function updateMeeting(meetingId: string, formData: FormData) {
 
 import { sendMeetingConfirmedEmailToStudent, sendMeetingConfirmedEmailToRep, sendMeetingCancelledEmail } from '@/lib/notifications'
 import { auth } from '@/lib/auth' // Use @/lib/auth which exports auth
+import { getClientIp } from '@/lib/client-ip'
 
 // Helper to map Prisma Meeting to Frontend Interface
 function mapMeetingToFrontend(meeting: any) {

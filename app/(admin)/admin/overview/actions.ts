@@ -80,7 +80,7 @@ export async function invalidateAdminMetricsCache() {
 
 /**
  * Returns the most recent BOT_HEALTH_CHECK log entry.
- * Written by netlify/functions/bot-health-check.mts every hour at :15.
+ * Written by the bot-health-check cron (/api/cron/bot-health-check) every hour at :15.
  * Metadata shape: { totalCount, emptyCount, emptyRate, redisCount, groqCount, truncCount, truncRate }
  */
 export async function getLatestBotHealth() {

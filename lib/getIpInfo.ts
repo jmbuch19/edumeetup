@@ -1,5 +1,6 @@
 
 import { headers } from "next/headers";
+import { getClientIp } from '@/lib/client-ip'
 
 export interface IpInfo {
     ip: string;
@@ -14,18 +15,7 @@ export interface IpInfo {
 
 // Step 1: Extract IP from request headers
 export async function getIpFromHeaders(): Promise<string> {
-    const headersList = await headers();
-    const forwarded = headersList.get("x-forwarded-for");
-    const realIp = headersList.get("x-real-ip");
-    const cfIp = headersList.get("cf-connecting-ip"); // Cloudflare
-
-    if (forwarded) {
-        return forwarded.split(",")[0].trim(); // First IP in chain is the real one
-    }
-    if (realIp) return realIp;
-    if (cfIp) return cfIp;
-
-    return "unknown";
+    return getClientIp(await headers());
 }
 
 // Step 2: Look up geo-location for that IP (free service, no API key needed)

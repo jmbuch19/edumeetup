@@ -1,13 +1,14 @@
-import type { Config } from '@netlify/functions'
-import { prisma } from '../../lib/prisma'
+// Scheduled job run by Vercel Cron through /api/cron/process-deletions
+// (app/api/cron/process-deletions/route.ts, which checks CRON_SECRET).
+// Schedule: 0 2 * * * (UTC), set in vercel.json.
+
+import { prisma } from '@/lib/prisma'
 
 /**
- * Netlify Scheduled Function — runs daily at 2:00 AM UTC.
- * Native Scheduled Functions are invoked by Netlify's scheduler and do not
- * receive arbitrary custom authentication headers. HTTP cron routes use
- * CRON_SECRET separately.
+ * Daily at 2:00 AM UTC: hard-deletes accounts whose deletion grace period has
+ * ended (R2 files first), and purges walk-in fair passes older than 90 days.
  */
-export default async function handler(): Promise<Response> {
+export async function runProcessDeletions(): Promise<Response> {
     const now = new Date()
     const twoHoursAgo = new Date(now.getTime() - 2 * 60 * 60 * 1000)
     const recentRun = await prisma.systemLog.findFirst({
@@ -121,7 +122,6 @@ export default async function handler(): Promise<Response> {
     return new Response(JSON.stringify(result), { status: 200 })
 }
 
-export const config: Config = { schedule: '0 2 * * *' }
 
 function extractR2Key(url: string): string {
     try { return new URL(url).pathname.replace(/^\//, '') } catch { return url }

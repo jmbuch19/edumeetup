@@ -1,12 +1,12 @@
-import type { Config } from '@netlify/functions'
-import { PrismaClient } from '@prisma/client'
-import { sendEmail, generateEmailHtml } from '../../lib/email'
+// Scheduled job run by Vercel Cron through /api/cron/host-sla
+// (app/api/cron/host-sla/route.ts, which checks CRON_SECRET).
+// Schedule: 0 9 * * * (UTC), set in vercel.json.
 
-const prisma = new PrismaClient()
+import { prisma } from '@/lib/prisma'
+import { sendEmail, generateEmailHtml } from '@/lib/email'
 
-// Native Netlify Scheduled Function. Netlify owns the production invocation;
-// a custom x-cron-secret header is not part of Scheduled Function delivery.
-export default async function handler() {
+
+export async function runHostSla(): Promise<Response> {
   const twoHoursAgo = new Date(Date.now() - 2 * 60 * 60 * 1000)
   const recentRun = await prisma.systemLog.findFirst({
     where: { type: 'HOST_SLA_CRON_RUN', createdAt: { gte: twoHoursAgo } }
@@ -56,5 +56,3 @@ export default async function handler() {
 
   return new Response('OK', { status: 200 })
 }
-
-export const config: Config = { schedule: '0 9 * * *' }
