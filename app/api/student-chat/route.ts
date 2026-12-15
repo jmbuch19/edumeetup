@@ -3,7 +3,7 @@
 
 // - Hard auth: must be a logged-in STUDENT (not just any session)
 // - Profile fetched server-side by session.user.id — no cross-student leakage
-// - Cost guardrails: maxTokens 500 + 20 messages/day per student via Redis
+// - Cost guardrails: maxOutputTokens 500 + 20 messages/day per student via Redis
 
 import { NextRequest, NextResponse } from 'next/server'
 import { streamText } from 'ai'
@@ -227,13 +227,11 @@ export async function POST(req: NextRequest) {
                 model: anthropic(ANTHROPIC_ADVISOR_MODEL),
                 system: systemPrompt,
                 messages,
-                // @ts-ignore — maxTokens is valid at runtime but missing from type definitions
-                maxTokens: 500, // cost guardrail
+                maxOutputTokens: 500, // cost guardrail
                 tools: {
                     getUpcomingFairs: tool({
                         description: 'Get upcoming EdUmeetup campus fairs that a student can attend. Use this proactively when discussing fairs.',
-                        parameters: z.object({}),
-                        // @ts-ignore — AI SDK tight inference fails on implicit returns
+                        inputSchema: z.object({}),
                         execute: async () => {
                             const res = await getUpcomingFairs()
                             return res

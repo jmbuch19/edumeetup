@@ -4,7 +4,7 @@ const prisma = new PrismaClient()
 
 async function verifyCoreFlows() {
     console.log('🚀 Starting Post-Migration Verification...')
-    let failures: string[] = []
+    const failures: string[] = []
 
     try {
         // 1. Test Registration (Create New User & Student)

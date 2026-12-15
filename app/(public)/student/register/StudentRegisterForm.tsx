@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useRef, useEffect } from "react"
+import Link from "next/link"
 import { TurnstileWidget } from '@/components/ui/TurnstileWidget'
 import { registerStudent } from "@/app/actions"
 import { toast } from "sonner"
@@ -593,7 +594,7 @@ export default function StudentRegisterForm({ initialCount }: { initialCount: nu
                 ))}
 
                 {/* Logo */}
-                <a href="/" style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 44, textDecoration: "none", position: "relative", zIndex: 1 }}>
+                <Link href="/" style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 44, textDecoration: "none", position: "relative", zIndex: 1 }}>
                     <div style={{ width: 34, height: 34, borderRadius: 8, background: "rgba(255,255,255,0.12)", display: "flex", alignItems: "center", justifyContent: "center" }}>
                         <svg width="17" height="17" viewBox="0 0 18 18" fill="none"><path d="M9 1.5L1.5 6v5.25L9 15l7.5-3.75V6L9 1.5z" stroke="white" strokeWidth="1.4" strokeLinejoin="round" /><path d="M9 1.5v11.25M1.5 6l7.5 4.5 7.5-4.5" stroke="white" strokeWidth="1.4" /></svg>
                     </div>
@@ -601,7 +602,7 @@ export default function StudentRegisterForm({ initialCount }: { initialCount: nu
                         <div style={{ fontFamily: "var(--serif)", fontWeight: 600, fontSize: 15.5, color: "#fff", letterSpacing: "-0.3px" }}>EdUmeetup</div>
                         <div style={{ fontSize: 9, color: "rgba(255,255,255,0.45)", letterSpacing: "1.2px", textTransform: "uppercase" }}>by IAES</div>
                     </div>
-                </a>
+                </Link>
 
                 {/* Heading */}
                 <div style={{ position: "relative", zIndex: 1, marginBottom: 36 }}>
