@@ -24,6 +24,7 @@ import {
   HUMAN_COOKIE, HUMAN_COOKIE_TTL_SEC, createHumanCookie, verifyHumanCookie,
   decideAnonAccess, sanitizeMessages,
 } from '@/lib/chat/access'
+import { getClientIp } from '@/lib/client-ip'
 
 export const maxDuration = 30
 
@@ -112,9 +113,7 @@ export async function POST(req: NextRequest) {
       span.setAttribute('bot.studentId', studentId ?? 'anon')
 
       // ── Rate limit — 30 req/hour per IP ──────────────────────────────────
-      const ip = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim()
-        || req.headers.get('x-real-ip')
-        || '127.0.0.1'
+      const ip = getClientIp(req.headers, '127.0.0.1')
 
       // ── T09: Pre-flight prompt injection check ───────────────────────────
       const lastMessage = messages[messages.length - 1]?.content || ''

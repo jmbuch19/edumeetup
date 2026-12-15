@@ -8,6 +8,7 @@ import {
     isDisposableDomain,
     waitForCache,
 } from '@/lib/university-domains'
+import { getClientIp } from '@/lib/client-ip'
 
 export const dynamic = 'force-dynamic'
 
@@ -62,9 +63,7 @@ const MSG_NOT_RECOGNIZED = [
 ].join(' ')
 
 export async function POST(request: Request) {
-    const ip = request.headers.get('x-nf-client-connection-ip')?.trim()
-        || request.headers.get('x-forwarded-for')?.split(',')[0]?.trim()
-        || 'unknown'
+    const ip = getClientIp(request.headers)
 
     if (!(await checkRateLimit(ip))) {
         return NextResponse.json(

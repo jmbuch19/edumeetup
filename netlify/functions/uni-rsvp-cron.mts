@@ -1,68 +1,8 @@
 import type { Config } from '@netlify/functions'
-import { PrismaClient, UserRole } from '@prisma/client'
-import { sendEmail, generateEmailHtml } from '../../lib/email'
+import { runUniRsvp } from '../../lib/cron/uni-rsvp'
 
-const prisma = new PrismaClient()
-
-// Native Netlify Scheduled Function. Published scheduled functions are invoked by
-// Netlify's scheduler and are not directly URL-invokable in production, so do not
-// require an x-cron-secret header that the scheduler does not provide.
-export default async function handler() {
-  const twoHoursAgo = new Date(Date.now() - 2 * 60 * 60 * 1000)
-  const recentRun = await prisma.systemLog.findFirst({
-    where: { type: 'UNI_RSVP_CRON', createdAt: { gte: twoHoursAgo } }
-  })
-  if (recentRun) {
-    return new Response('Already ran recently', { status: 200 })
-  }
-
-  const thirtyDaysFromNow = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000)
-  const now = new Date()
-
-  // Find all universities registered for published circuits starting in < 30 days that lack a rep assignment
-  const missingReps = await prisma.circuitRegistration.findMany({
-    where: {
-      repId: null,
-      circuit: {
-        status: 'PUBLISHED',
-        startDate: { gt: now, lt: thirtyDaysFromNow }
-      }
-    },
-    include: { university: true, circuit: true }
-  })
-
-  let emailsSent = 0
-  for (const reg of missingReps) {
-    const admins = await prisma.user.findMany({
-      where: { universityId: reg.universityId, role: UserRole.UNIVERSITY }
-    })
-
-    for (const admin of admins) {
-      await sendEmail({
-        to: admin.email,
-        subject: `Action Required: Assign Representative for ${reg.circuit.name}`,
-        html: generateEmailHtml(
-          'Action Required',
-          `<p>Hi ${admin.name || 'there'},</p>
-          <p>Your university is registered for <strong>${reg.circuit.name}</strong>, which starts in less than 30 days!</p>
-          <p>However, you have not yet assigned a Representative to this circuit. Your account will not be fully activated in the War Room until a Representative is assigned.</p>
-          <p><a href="${process.env.NEXT_PUBLIC_APP_URL || 'https://www.edumeetup.com'}/university/fairs">Assign Representative Now →</a></p>`
-        )
-      })
-      emailsSent++
-    }
-  }
-
-  await prisma.systemLog.create({
-    data: {
-      level: 'INFO',
-      type: 'UNI_RSVP_CRON',
-      message: `Sent ${emailsSent} reminder emails to universities missing rep assignments for upcoming circuits.`,
-      metadata: { emailsSent, circuitsCount: missingReps.length }
-    }
-  })
-
-  return new Response('OK', { status: 200 })
-}
+// Logic lives in lib/cron/uni-rsvp.ts, shared with the Vercel Cron route
+// /api/cron/uni-rsvp. Netlify invokes this directly on its schedule.
+export default runUniRsvp
 
 export const config: Config = { schedule: '0 9 * * 1' }
