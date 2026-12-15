@@ -86,6 +86,11 @@ function calculateCompleteness(uni: {
     return { score, tasks }
 }
 
+// Fields of a student's User row that the dashboard UI actually uses. Rows
+// passed to client components are serialised into the page payload, so never
+// include the whole User (it carries the password hash and account flags).
+const STUDENT_USER_SELECT = { id: true, name: true, email: true } as const
+
 export default async function UniversityDashboard() {
     const user = await requireUser()
     const email = user.email
@@ -98,7 +103,7 @@ export default async function UniversityDashboard() {
                 include: { _count: { select: { interests: true } } }
             },
             interests: {
-                include: { student: { include: { user: true } }, program: true },
+                include: { student: { include: { user: { select: STUDENT_USER_SELECT } } }, program: true },
                 orderBy: { createdAt: 'desc' },
                 take: 200,
             },
@@ -162,8 +167,11 @@ export default async function UniversityDashboard() {
     // ── Wave 2: All independent queries fire simultaneously ──────────────────
     const programFields = uni.programList.map((p: any) => p.fieldCategory).filter(Boolean)
     const uniqueFields = Array.from(new Set(programFields)) as string[]
-    const oneWeekAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000)
-    const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000)
+    const now = new Date()
+    const oneWeekAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000)
+    const sevenDaysAgo = oneWeekAgo
+    const startOfToday = new Date(new Date(now).setHours(0, 0, 0, 0))
+    const outreachCooldownStart = new Date(now.getTime() - (uni.proactiveCooldownDays ?? 21) * 24 * 60 * 60 * 1000)
 
     const [
         matchedStudentsResult,
@@ -174,11 +182,14 @@ export default async function UniversityDashboard() {
         nudgeableResult,
         outreachHistoryResult,
         weekStatsResult,
-        actionCentreResult,
         fairModeResult,
         fairInvitationsResult,
         fairCircuitsResult,
         alumniCountResult,
+        groupSessionsResult,
+        discoverableStudentsResult,
+        fairHistoryEventsResult,
+        todayScanGroupsResult,
     ] = await Promise.allSettled([
         // 1. Matched students
         uniqueFields.length > 0
@@ -187,7 +198,7 @@ export default async function UniversityDashboard() {
                     fieldOfInterest: { in: uniqueFields },
                     interests: { none: { universityId: uni.id } }
                 },
-                include: { user: true },
+                include: { user: { select: STUDENT_USER_SELECT } },
                 take: 20,
             })
             : Promise.resolve([]),
@@ -198,19 +209,12 @@ export default async function UniversityDashboard() {
             orderBy: { startTime: 'asc' }
         }),
 
-        // 3. All meetings + upcoming meetings
-        Promise.all([
-            prisma.meeting.findMany({
-                where: { universityId: uni.id },
-                include: { student: { include: { user: true } } },
-                orderBy: { startTime: 'asc' },
-            }),
-            prisma.meeting.findMany({
-                where: { universityId: uni.id, startTime: { gte: new Date() } },
-                include: { student: { include: { user: true } } },
-                orderBy: { startTime: 'asc' },
-            }),
-        ]),
+        // 3. All meetings (upcoming ones are filtered from this list below)
+        prisma.meeting.findMany({
+            where: { universityId: uni.id },
+            include: { student: { include: { user: { select: STUDENT_USER_SELECT } } } },
+            orderBy: { startTime: 'asc' },
+        }),
 
         // 4. Fair outreach
         prisma.hostRequestOutreach.findMany({
@@ -242,17 +246,6 @@ export default async function UniversityDashboard() {
             prisma.proactiveMessage.count({ where: { universityId: uni.id, repliedAt: { gte: oneWeekAgo } } }),
         ]),
 
-        // 9. Action centre (dismissed + recent messages + discoverable students)
-        Promise.all([
-            prisma.studentDiscoveryDismissal.findMany({ where: { universityId: uni.id }, select: { studentId: true } }),
-            prisma.proactiveMessage.findMany({
-                where: {
-                    universityId: uni.id,
-                    sentAt: { gte: new Date(Date.now() - (uni.proactiveCooldownDays ?? 21) * 24 * 60 * 60 * 1000) },
-                },
-                select: { studentId: true },
-            }),
-        ]),
 
         // 10. Fair mode (live/upcoming/ended + scan counts + history)
         Promise.all([
@@ -291,42 +284,74 @@ export default async function UniversityDashboard() {
                     { usUniversityName: { contains: uni.institutionName, mode: 'insensitive' } }
                 ]
             }
-        })
+        }),
+
+        // 13. Group sessions (with full relation data)
+        prisma.groupSession.findMany({
+            where: { universityId: uni.id },
+            orderBy: { scheduledAt: 'desc' },
+            include: {
+                seats: {
+                    include: {
+                        student: {
+                            select: {
+                                fullName: true,
+                                user: { select: { email: true } }
+                            }
+                        }
+                    }
+                }
+            }
+        }),
+
+        // 14. Action centre: discoverable students. Exclusions are relation
+        // filters, so this no longer waits on separate dismissal/outreach queries.
+        uniqueFields.length > 0
+            ? prisma.student.findMany({
+                where: {
+                    profileComplete: true,
+                    fieldOfInterest: { in: uniqueFields },
+                    dismissals: { none: { universityId: uni.id } },
+                    proactiveMessages: { none: { universityId: uni.id, sentAt: { gte: outreachCooldownStart } } },
+                    interests: { none: { universityId: uni.id } },
+                    user: { consentMarketing: true, consentWithdrawnAt: null, isActive: true },
+                },
+                select: { id: true, city: true, fieldOfInterest: true, preferredDegree: true, currentStatus: true, user: { select: { name: true } } },
+                take: 10,
+                orderBy: { updatedAt: 'desc' },
+            })
+            : Promise.resolve([]),
+
+        // 15. Fair events this university has leads at (for fair history)
+        prisma.fairEvent.findMany({ where: { attendances: { some: { universityId: uni.id } } } }),
+
+        // 16. Today's scans per fair (the live fair's count is picked below)
+        prisma.fairAttendance.groupBy({
+            by: ['fairEventId'],
+            where: { universityId: uni.id, scannedAt: { gte: startOfToday } },
+            _count: { id: true },
+        }),
     ])
 
     // ── Extract results with safe defaults ───────────────────────────────────
     const matchedStudents = matchedStudentsResult.status === 'fulfilled' ? matchedStudentsResult.value : []
     const availabilitySlots = availabilitySlotsResult.status === 'fulfilled' ? availabilitySlotsResult.value : []
-    const [allMeetings, upcomingMeetings] = meetingsResult.status === 'fulfilled' ? meetingsResult.value : [[], []]
+    const allMeetings = meetingsResult.status === 'fulfilled' ? meetingsResult.value : []
+    const upcomingMeetings = allMeetings.filter((m: { startTime: Date }) => m.startTime >= now)
     const fairOutreach = fairOutreachResult.status === 'fulfilled' ? fairOutreachResult.value : []
     const proctorRequests = proctorRequestsResult.status === 'fulfilled' ? proctorRequestsResult.value : []
     const nudgeableStudents = nudgeableResult.status === 'fulfilled' ? nudgeableResult.value : []
     const outreachHistory = outreachHistoryResult.status === 'fulfilled' ? outreachHistoryResult.value : []
     const [weekNudges, weekReplies] = weekStatsResult.status === 'fulfilled' ? weekStatsResult.value : [0, 0]
-    const [dismissedRows, recentMessages] = actionCentreResult.status === 'fulfilled' ? actionCentreResult.value : [[], []]
     const [liveFair, upcomingFair, recentlyEndedFair, fairHistoryGroups] =
         fairModeResult.status === 'fulfilled' ? fairModeResult.value : [null, null, null, []]
     const fairInvitations = fairInvitationsResult.status === 'fulfilled' ? fairInvitationsResult.value : []
     const fairCircuits = fairCircuitsResult.status === 'fulfilled' ? fairCircuitsResult.value : []
     const alumniCount = alumniCountResult.status === 'fulfilled' ? (alumniCountResult.value as number) : 0
-
-    // ── Group sessions (with full relation data) ────────────────────
-    const groupSessions = await prisma.groupSession.findMany({
-        where: { universityId: uni.id },
-        orderBy: { scheduledAt: 'desc' },
-        include: {
-            seats: {
-                include: {
-                    student: {
-                        select: {
-                            fullName: true,
-                            user: { select: { email: true } }
-                        }
-                    }
-                }
-            }
-        }
-    })
+    const groupSessions = groupSessionsResult.status === 'fulfilled' ? groupSessionsResult.value : []
+    const discoverableStudents = discoverableStudentsResult.status === 'fulfilled' ? discoverableStudentsResult.value : []
+    const fairEventsForHistory = fairHistoryEventsResult.status === 'fulfilled' ? fairHistoryEventsResult.value : []
+    const todayScanGroups = todayScanGroupsResult.status === 'fulfilled' ? todayScanGroupsResult.value : []
 
     // ── Post-processing (unchanged) ──────────────────────────────────────────
     const serialisedHistory = outreachHistory.filter((r: any) => r.student !== null).map((r: any) => ({
@@ -346,25 +371,6 @@ export default async function UniversityDashboard() {
         lastNudgedAt: s.lastNudgedAt ? s.lastNudgedAt.toISOString() : null,
     }))
 
-    const excludedStudentIds = [
-        ...dismissedRows.map((d: any) => d.studentId),
-        ...recentMessages.map((m: any) => m.studentId),
-        ...uni.interests.map((i: any) => i.studentId),
-    ]
-    const actionCentreFields = [...new Set(uni.programList.map((p: any) => p.fieldCategory).filter(Boolean))] as string[]
-    const discoverableStudents = actionCentreFields.length > 0
-        ? await prisma.student.findMany({
-            where: {
-                profileComplete: true,
-                fieldOfInterest: { in: actionCentreFields },
-                id: { notIn: excludedStudentIds },
-                user: { consentMarketing: true, consentWithdrawnAt: null, isActive: true },
-            },
-            select: { id: true, city: true, fieldOfInterest: true, preferredDegree: true, currentStatus: true, user: { select: { name: true } } },
-            take: 10,
-            orderBy: { updatedAt: 'desc' },
-        }).catch(() => [])
-        : []
     const discoverableForUI = discoverableStudents.map((s: any) => ({
         id: s.id,
         fullName: s.user.name ?? null,
@@ -375,10 +381,6 @@ export default async function UniversityDashboard() {
     }))
 
     // Fair mode post-processing
-    const fairEventIds = fairHistoryGroups.map((g: any) => g.fairEventId)
-    const fairEventsForHistory = fairEventIds.length > 0
-        ? await prisma.fairEvent.findMany({ where: { id: { in: fairEventIds } } }).catch(() => [])
-        : []
     const fairEventMap = Object.fromEntries(fairEventsForHistory.map((e: any) => [e.id, e]))
     const fairHistoryWithDetails: { fair: FairEvent | null; leadCount: number }[] = fairHistoryGroups.map((record: any) => ({
         fair: fairEventMap[record.fairEventId] ?? null,
@@ -387,16 +389,12 @@ export default async function UniversityDashboard() {
     const upcomingWithin7 = upcomingFair &&
         (new Date((upcomingFair as any).startDate).getTime() - Date.now()) < 7 * 24 * 60 * 60 * 1000
 
-    const [todayScans, recentLeadCount] = await Promise.all([
-        liveFair
-            ? prisma.fairAttendance.count({
-                where: { universityId: uni.id, fairEventId: (liveFair as any).id, scannedAt: { gte: new Date(new Date().setHours(0, 0, 0, 0)) } },
-            }).catch(() => 0)
-            : Promise.resolve(0),
-        recentlyEndedFair
-            ? prisma.fairAttendance.count({ where: { universityId: uni.id, fairEventId: (recentlyEndedFair as any).id } }).catch(() => 0)
-            : Promise.resolve(0),
-    ])
+    const todayScans = liveFair
+        ? todayScanGroups.find((g: { fairEventId: string; _count: { id: number } }) => g.fairEventId === liveFair.id)?._count.id ?? 0
+        : 0
+    const recentLeadCount = recentlyEndedFair
+        ? fairHistoryGroups.find((g: any) => g.fairEventId === recentlyEndedFair.id)?._count.id ?? 0
+        : 0
 
     const invitationByFairId = Object.fromEntries(fairInvitations.map((inv: any) => [inv.fairEventId, inv]))
     const activePrograms = uni.programList.filter((p: any) => p.status === 'ACTIVE').map((p: any) => ({ id: p.id, programName: p.programName }))
